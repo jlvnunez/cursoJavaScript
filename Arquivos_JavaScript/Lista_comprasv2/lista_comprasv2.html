@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista de Compras</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 10px auto;
+      padding: 15px;
+      color: #333;
+      background: #fff;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #2c3e50;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #2c3e50;
+    }
+
+    #dataHora {
+      font-size: 13px;
+      color: #555;
+      font-weight: bold;
+    }
+
+    .painel-controle {
+      background: #f4f6f8;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    input[type="text"] { flex: 1 1 100%; }
+    input[type="number"] { flex: 1; min-width: 80px; }
+
+    .botoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+    }
+
+    button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      color: white;
+      font-size: 14px;
+      min-width: 110px;
+    }
+
+    .btn-add { background-color: #27ae60; }
+    .btn-print { background-color: #2980b9; }
+    .btn-img { background-color: #8e44ad; }
+    .btn-limpar { background-color: #c0392b; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #2c3e50;
+      color: white;
+    }
+
+    .num { text-align: right; }
+
+    tfoot td {
+      font-weight: bold;
+      font-size: 15px;
+      background-color: #ecf0f1;
+    }
+
+    #modalRecibo {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 9999;
+      overflow-y: auto;
+      padding: 15px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    #modalRecibo img {
+      max-width: 100%;
+      border: 2px solid #fff;
+      border-radius: 4px;
+      margin-top: 10px;
+    }
+
+    .aviso-modal {
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 10px;
+      background: #2c3e50;
+      padding: 12px;
+      border-radius: 6px;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .acoes-modal {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .acoes-modal button {
+      flex: 0 1 auto;
+      min-width: 130px;
+    }
+
+    #barraModoImpressao {
+      display: none;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 12px;
+      margin-bottom: 15px;
+      border-radius: 6px;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media print {
+      .no-print, #barraModoImpressao, #modalRecibo { display: none !important; }
+      body { margin: 0; padding: 10px; }
+      th {
+        background-color: #eee !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="barraModoImpressao">
+    <strong>Modo de Impressão Ativado!</strong><br>
+    Se a janela de impressão não abrir, use o menu do navegador (<strong>⋮</strong> → <strong>Imprimir</strong>) ou gere o recibo em imagem.<br>
+    <div class="acoes-modal">
+      <button type="button" class="btn-print" onclick="tentarImprimirNovamente()">Abrir Impressão</button>
+      <button type="button" class="btn-img" onclick="gerarImagemRecibo()">Gerar Imagem</button>
+      <button type="button" class="btn-limpar" onclick="sairModoImpressao()">Voltar para Edição</button>
+    </div>
+  </div>
+
+  <div class="painel-controle no-print" id="painelControle">
+    <input type="text" id="nomeInput" placeholder="Produto (ex: Jaca)">
+    <input type="number" id="qtdInput" placeholder="Qtd" min="1" step="any" value="1">
+    <input type="number" id="valorInput" placeholder="Valor Unit. (R$)" min="0" step="0.01">
+
+    <div class="botoes">
+      <button type="button" class="btn-add" id="btnAdicionar">+ Adicionar</button>
+      <button type="button" class="btn-print" id="btnImprimir">🖨️ Imprimir</button>
+      <button type="button" class="btn-img" id="btnGerarRecibo">🖼️ Gerar Recibo</button>
+      <button type="button" class="btn-limpar" id="btnLimpar">🗑️ Limpar</button>
+    </div>
+  </div>
+
+  <div id="areaRelatorio">
+    <header>
+      <h1>Relatório de Lista de Compras</h1>
+      <div id="dataHora"></div>
+    </header>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th class="num">Qtd</th>
+          <th class="num">Valor Unit.</th>
+          <th class="num">Subtotal</th>
+          <th class="no-print col-acao" style="width: 40px; text-align: center;">X</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaCorpo"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="num">SOMA TOTAL:</td>
+          <td class="num" id="somaTotal">R$ 0,00</td>
+          <td class="no-print col-acao"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div id="modalRecibo">
+    <div class="aviso-modal">
+      <strong>Recibo Gerado!</strong><br>
+      Toque em <strong>Baixar PNG</strong> para salvar ou em <strong>Compartilhar</strong> para enviar/salvar no celular.
+      <div class="acoes-modal">
+        <button type="button" class="btn-add" id="btnBaixarPng">⬇️ Baixar PNG</button>
+        <button type="button" class="btn-print" id="btnCompartilhar">📤 Compartilhar</button>
+        <button type="button" class="btn-limpar" id="btnFecharModal">Fechar</button>
+      </div>
+    </div>
+    <img id="imgReciboGerado" alt="Recibo">
+  </div>
+
+  <script>
+    let ultimoBlobRecibo = null
+    let ultimoDataUrlRecibo = null
+
+    function parseNumero(valorStr) {
+      if (typeof valorStr === "number") return valorStr
+      const normalizado = String(valorStr || "").trim().replace(",", ".")
+      return parseFloat(normalizado)
+    }
+
+    function carregarBanco() {
+      try {
+        const dados = JSON.parse(localStorage.getItem("db_compras_final"))
+        return Array.isArray(dados) ? dados : []
+      } catch (e) {
+        return []
+      }
+    }
+
+    let listaCompras = carregarBanco()
+
+    function atualizarDataHora() {
+      const agora = new Date()
+      const data = agora.toLocaleDateString("pt-BR")
+      const hora = agora.toLocaleTimeString("pt-BR")
+      document.getElementById("dataHora").innerText = "Data: " + data + " | Hora: " + hora
+    }
+
+    setInterval(atualizarDataHora, 1000)
+    atualizarDataHora()
+
+    function salvarBanco() {
+      localStorage.setItem("db_compras_final", JSON.stringify(listaCompras))
+    }
+
+    function formatarMoeda(valor) {
+      return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+    }
+
+    function calcularTotalGeral() {
+      const centavos = listaCompras.reduce(function(acc, item) {
+        return acc + Math.round(Number(item.subtotal) * 100)
+      }, 0)
+      return centavos / 100
+    }
+
+    function adicionar() {
+      const nomeInput = document.getElementById("nomeInput")
+      const qtdInput = document.getElementById("qtdInput")
+      const valorInput = document.getElementById("valorInput")
+
+      const nome = nomeInput.value.trim()
+      const qtd = parseNumero(qtdInput.value)
+      const valor = parseNumero(valorInput.value)
+
+      if (!nome || isNaN(qtd) || qtd <= 0 || isNaN(valor) || valor < 0) {
+        alert("Preencha o produto, a quantidade e o valor unitário.")
+        return
+      }
+
+      const subtotal = Number((qtd * valor).toFixed(2))
+
+      listaCompras.push({
+        nome: nome,
+        qtd: qtd,
+        valor: valor,
+        subtotal: subtotal
+      })
+
+      salvarBanco()
+      nomeInput.value = ""
+      qtdInput.value = "1"
+      valorInput.value = ""
+      nomeInput.focus()
+      renderizarTabela()
+    }
+
+    function removerItem(index) {
+      listaCompras.splice(index, 1)
+      salvarBanco()
+      renderizarTabela()
+    }
+
+    function limparBanco() {
+      if (confirm("Apagar toda a lista?")) {
+        listaCompras = []
+        salvarBanco()
+        renderizarTabela()
+      }
+    }
+
+    function renderizarTabela() {
+      const tbody = document.getElementById("tabelaCorpo")
+      tbody.innerHTML = ""
+
+      listaCompras.forEach(function(item, index) {
+        const tr = document.createElement("tr")
+
+        const tdNome = document.createElement("td")
+        tdNome.innerText = item.nome
+
+        const tdQtd = document.createElement("td")
+        tdQtd.className = "num"
+        tdQtd.innerText = item.qtd
+
+        const tdValor = document.createElement("td")
+        tdValor.className = "num"
+        tdValor.innerText = formatarMoeda(item.valor)
+
+        const tdSub = document.createElement("td")
+        tdSub.className = "num"
+        tdSub.innerText = formatarMoeda(item.subtotal)
+
+        const tdAcao = document.createElement("td")
+        tdAcao.className = "no-print col-acao"
+        tdAcao.style.textAlign = "center"
+
+        const btnDel = document.createElement("button")
+        btnDel.type = "button"
+        btnDel.innerText = "X"
+        btnDel.className = "btn-limpar"
+        btnDel.style.padding = "4px 8px"
+        btnDel.style.minWidth = "auto"
+        btnDel.addEventListener("click", function() {
+          removerItem(index)
+        })
+
+        tdAcao.appendChild(btnDel)
+
+        tr.appendChild(tdNome)
+        tr.appendChild(tdQtd)
+        tr.appendChild(tdValor)
+        tr.appendChild(tdSub)
+        tr.appendChild(tdAcao)
+        tbody.appendChild(tr)
+      })
+
+      document.getElementById("somaTotal").innerText = formatarMoeda(calcularTotalGeral())
+    }
+
+    function prepararVisualImpressao() {
+      atualizarDataHora()
+      document.getElementById("painelControle").style.display = "none"
+      document.querySelectorAll(".col-acao").forEach(function(el) {
+        el.style.display = "none"
+      })
+      document.getElementById("barraModoImpressao").style.display = "block"
+    }
+
+    function tentarImprimirNovamente() {
+      try {
+        window.print()
+      } catch (e) {
+        alert("Não foi possível abrir a impressão neste navegador. Use 'Gerar Imagem' para salvar ou compartilhar.")
+      }
+    }
+
+    function acionarImpressao() {
+      if (listaCompras.length === 0) {
+        alert("Adicione itens antes de imprimir.")
+        return
+      }
+      prepararVisualImpressao()
+      requestAnimationFrame(function() {
+        tentarImprimirNovamente()
+      })
+    }
+
+    function sairModoImpressao() {
+      document.getElementById("painelControle").style.display = "flex"
+      document.querySelectorAll(".col-acao").forEach(function(el) {
+        el.style.display = ""
+      })
+      document.getElementById("barraModoImpressao").style.display = "none"
+    }
+
+    function gerarCanvasRecibo() {
+      const canvas = document.createElement("canvas")
+      const ctx = canvas.getContext("2d")
+      const largura = 720
+      const alturaLinha = 38
+      const alturaTotal = 225 + (listaCompras.length * alturaLinha)
+
+      canvas.width = largura
+      canvas.height = alturaTotal
+
+      ctx.fillStyle = "#ffffff"
+      ctx.fillRect(0, 0, largura, alturaTotal)
+
+      ctx.fillStyle = "#2c3e50"
+      ctx.font = "bold 24px Arial"
+      ctx.textAlign = "left"
+      ctx.fillText("RELATÓRIO DE LISTA DE COMPRAS", 25, 45)
+
+      ctx.fillStyle = "#555555"
+      ctx.font = "bold 15px Arial"
+      ctx.fillText(document.getElementById("dataHora").innerText, 25, 72)
+
+      ctx.strokeStyle = "#2c3e50"
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(25, 88)
+      ctx.lineTo(largura - 25, 88)
+      ctx.stroke()
+
+      ctx.fillStyle = "#2c3e50"
+      ctx.fillRect(25, 105, largura - 50, 35)
+
+      ctx.fillStyle = "#ffffff"
+      ctx.font = "bold 15px Arial"
+      ctx.textAlign = "left"
+      ctx.fillText("ITEM", 35, 128)
+      ctx.textAlign = "right"
+      ctx.fillText("QTD", 370, 128)
+      ctx.fillText("UNITÁRIO", 515, 128)
+      ctx.fillText("SUBTOTAL", largura - 35, 128)
+
+      let y = 165
+      ctx.font = "15px Arial"
+
+      listaCompras.forEach(function(item, i) {
+        if (i % 2 === 1) {
+          ctx.fillStyle = "#f9f9f9"
+          ctx.fillRect(25, y - 22, largura - 50, alturaLinha)
+        }
+
+        ctx.fillStyle = "#000000"
+        ctx.textAlign = "left"
+        ctx.fillText(String(item.nome).substring(0, 30), 35, y)
+
+        ctx.textAlign = "right"
+        ctx.fillText(String(item.qtd), 370, y)
+        ctx.fillText(formatarMoeda(item.valor), 515, y)
+        ctx.fillText(formatarMoeda(item.subtotal), largura - 35, y)
+
+        ctx.strokeStyle = "#dddddd"
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(25, y + 12)
+        ctx.lineTo(largura - 25, y + 12)
+        ctx.stroke()
+
+        y += alturaLinha
+      })
+
+      const totalGeral = calcularTotalGeral()
+      y += 10
+      ctx.fillStyle = "#ecf0f1"
+      ctx.fillRect(25, y - 22, largura - 50, 42)
+
+      ctx.fillStyle = "#000000"
+      ctx.font = "bold 18px Arial"
+      ctx.textAlign = "right"
+      ctx.fillText("SOMA TOTAL: " + formatarMoeda(totalGeral), largura - 35, y + 5)
+
+      return canvas
+    }
+
+    function canvasParaBlob(canvas) {
+      return new Promise(function(resolve) {
+        canvas.toBlob(function(blob) {
+          resolve(blob)
+        }, "image/png")
+      })
+    }
+
+    async function gerarImagemRecibo() {
+      if (listaCompras.length === 0) {
+        alert("Adicione itens antes de gerar o recibo.")
+        return
+      }
+      atualizarDataHora()
+
+      const canvas = gerarCanvasRecibo()
+      ultimoDataUrlRecibo = canvas.toDataURL("image/png")
+      document.getElementById("imgReciboGerado").src = ultimoDataUrlRecibo
+      document.getElementById("modalRecibo").style.display = "block"
+
+      ultimoBlobRecibo = await canvasParaBlob(canvas)
+    }
+
+    function baixarReciboPng() {
+      if (!ultimoDataUrlRecibo) return
+      const link = document.createElement("a")
+      const agora = new Date().toISOString().slice(0, 10)
+      link.download = "lista-compras-" + agora + ".png"
+      link.href = ultimoDataUrlRecibo
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    }
+
+    async function compartilharRecibo() {
+      if (listaCompras.length === 0) return
+
+      if (!ultimoBlobRecibo) {
+        const canvas = gerarCanvasRecibo()
+        ultimoBlobRecibo = await canvasParaBlob(canvas)
+      }
+
+      if (!ultimoBlobRecibo) {
+        baixarReciboPng()
+        return
+      }
+
+      const arquivo = new File([ultimoBlobRecibo], "lista-compras.png", { type: "image/png" })
+
+      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+        try {
+          await navigator.share({
+            files: [arquivo],
+            title: "Relatório de Lista de Compras"
+          })
+        } catch (e) {
+          if (e.name !== "AbortError") {
+            baixarReciboPng()
+          }
+        }
+      } else {
+        baixarReciboPng()
+      }
+    }
+
+    function fecharModal() {
+      document.getElementById("modalRecibo").style.display = "none"
+    }
+
+    document.getElementById("btnAdicionar").addEventListener("click", adicionar)
+    document.getElementById("btnImprimir").addEventListener("click", acionarImpressao)
+    document.getElementById("btnGerarRecibo").addEventListener("click", gerarImagemRecibo)
+    document.getElementById("btnLimpar").addEventListener("click", limparBanco)
+    document.getElementById("btnBaixarPng").addEventListener("click", baixarReciboPng)
+    document.getElementById("btnCompartilhar").addEventListener("click", compartilharRecibo)
+    document.getElementById("btnFecharModal").addEventListener("click", fecharModal)
+
+    document.getElementById("valorInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        adicionar()
+      }
+    })
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape") {
+        fecharModal()
+      }
+    })
+
+    renderizarTabela()
+  </script>
+</body>
+</html>

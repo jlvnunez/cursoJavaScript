@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Jogo da Forca</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      background-color: #f4ebd9;
+      font-family: monospace;
+      padding: 12px;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 440px;
+      gap: 14px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: min(380px, 52dvh);
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(59, 47, 47, 0.15);
+      background-color: #fdf6e3;
+    }
+
+    #teclado {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: clamp(4px, 1.5vw, 6px);
+      width: 100%;
+    }
+
+    .tecla {
+      aspect-ratio: 1 / 1.15;
+      font-size: clamp(14px, 4vw, 18px);
+      font-weight: bold;
+      font-family: monospace;
+      cursor: pointer;
+      border: 2px solid #3b2f2f;
+      border-radius: 6px;
+      background-color: #fdf6e3;
+      color: #3b2f2f;
+      touch-action: manipulation;
+      transition: transform 0.1s, background-color 0.15s;
+    }
+
+    .tecla:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .tecla:hover:not(:disabled) {
+      background-color: #e6d8b5;
+    }
+
+    .tecla:disabled {
+      cursor: not-allowed;
+    }
+
+    .tecla.certa {
+      background-color: #a3be8c;
+      border-color: #6b8753;
+      color: #1f2b16;
+    }
+
+    .tecla.errada {
+      background-color: #bf616a;
+      border-color: #8f3f47;
+      color: #ffffff;
+      opacity: 0.75;
+    }
+
+    #btn-novo {
+      width: 100%;
+      padding: 12px;
+      font-size: clamp(16px, 4vw, 18px);
+      font-weight: bold;
+      font-family: monospace;
+      background-color: #3b2f2f;
+      color: #fdf6e3;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: none;
+    }
+
+    #btn-novo:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <canvas id="tela" width="400" height="400"></canvas>
+    <div id="teclado"></div>
+    <button id="btn-novo" onclick="novo()">Jogar de Novo</button>
+  </main>
+  <script src="forca.js"></script>
+</body>
+</html>

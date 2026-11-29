@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Urna Eletrônica — Modelo TSE</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Arial', 'Helvetica', sans-serif;
+}
+
+body {
+    background-color: #d9d9d9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 15px;
+}
+
+.urna-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 800px;
+}
+
+.urna-principal {
+    background: linear-gradient(180deg, #e8e8e8 0%, #d0d0d0 100%);
+    border-radius: 16px;
+    padding: clamp(15px, 4vw, 30px);
+    border: 3px solid #222;
+    box-shadow: 
+        inset 0 0 10px rgba(0,0,0,0.08),
+        0 6px 0 #888,
+        0 12px 25px rgba(0,0,0,0.35),
+        0 4px 12px rgba(0,0,0,0.2);
+    transition: all 0.2s ease;
+    width: 100%;
+}
+
+.tela-urna {
+    background-color: #ffffff;
+    border: 2px solid #333;
+    border-radius: 4px;
+    min-height: 300px;
+    padding: clamp(12px, 3vw, 20px);
+    margin-bottom: clamp(18px, 4vw, 25px);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    width: 100%;
+}
+
+.tela-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.tela-esquerda {
+    flex: 1;
+    min-width: 220px;
+}
+
+.tela-direita {
+    width: clamp(90px, 22vw, 110px);
+    text-align: center;
+}
+
+.area-foto {
+    width: 100%;
+    height: clamp(100px, 24vw, 130px);
+    border: 1px solid #333;
+    background-color: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    text-align: center;
+    color: #555;
+}
+
+.texto-instrucao {
+    font-size: clamp(14px, 3vw, 16px);
+    margin-bottom: 5px;
+}
+
+.linha-cargo {
+    font-size: clamp(17px, 4vw, 20px);
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.caixa-numeros {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.digito {
+    width: clamp(38px, 8vw, 48px);
+    height: clamp(50px, 12vw, 65px);
+    border: 2px solid #000;
+    border-radius: 3px;
+    font-size: clamp(30px, 7vw, 42px);
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #fcfcfc;
+    transition: all 0.2s;
+}
+
+.info-candidato {
+    font-size: clamp(15px, 3vw, 18px);
+    line-height: 1.5;
+    margin-top: 8px;
+}
+
+.mensagem-fim {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(40px, 10vw, 64px);
+    font-weight: bold;
+    color: #000;
+    letter-spacing: 1px;
+}
+
+.mensagem-fim small {
+    font-size: clamp(16px, 4vw, 22px);
+    margin-top: 12px;
+    font-weight: normal;
+}
+
+.linha-separadora {
+    height: 1px;
+    background: #aaa;
+    margin: 10px 0;
+}
+
+.rodape-tela {
+    margin-top: auto;
+    font-size: clamp(11px, 2.5vw, 13px);
+    color: #333;
+}
+
+.teclado {
+    background-color: #222;
+    padding: clamp(15px, 4vw, 25px);
+    border-radius: 8px;
+    display: flex;
+    gap: clamp(15px, 4vw, 30px);
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.teclado-numerico {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.tecla-num {
+    width: clamp(60px, 14vw, 75px);
+    height: clamp(45px, 11vw, 55px);
+    background: linear-gradient(180deg, #444 0%, #1a1a1a 100%);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: clamp(20px, 5vw, 26px);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 3px 0 #000;
+}
+
+.tecla-num:hover {
+    background: linear-gradient(180deg, #555 0%, #222 100%);
+}
+
+.tecla-num:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #000;
+}
+
+.teclado-acoes {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-width: 180px;
+}
+
+.tecla-acao {
+    padding: clamp(8px, 2vw, 10px) clamp(14px, 3vw, 18px);
+    border: none;
+    border-radius: 3px;
+    font-size: clamp(13px, 3vw, 15px);
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+}
+
+.tecla-acao:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.25);
+}
+
+.btn-branco {
+    background-color: #ffffff;
+    color: #000;
+    border: 1px solid #000;
+}
+
+.btn-branco:hover {
+    background-color: #f0f0f0;
+}
+
+.btn-corrige {
+    background-color: #f2652f;
+    color: #000;
+}
+
+.btn-corrige:hover {
+    background-color: #e65a24;
+}
+
+.btn-confirma {
+    background-color: #009c3b;
+    color: #000;
+    padding: clamp(12px, 3vw, 15px) clamp(18px, 4vw, 25px);
+    font-size: clamp(15px, 3.5vw, 17px);
+}
+
+.btn-confirma:hover {
+    background-color: #008a34;
+}
+
+.painel-resultado {
+    background-color: #fff;
+    border: 2px solid #006600;
+    border-radius: 8px;
+    padding: clamp(15px, 4vw, 25px);
+    margin-top: 20px;
+    display: none;
+    box-shadow: 0 4px 15px rgba(0,100,0,0.15);
+}
+
+.painel-resultado h2 {
+    text-align: center;
+    color: #006600;
+    margin-bottom: 15px;
+    font-size: clamp(18px, 4vw, 22px);
+}
+
+.painel-resultado p {
+    font-size: clamp(15px, 3vw, 17px);
+    margin: 8px 0;
+}
+
+.botoes-controle {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+}
+
+.btn-reiniciar-resultado {
+    padding: 10px 20px;
+    background: #0055cc;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-reiniciar-resultado:hover {
+    background: #0044aa;
+}
+
+.btn-ocultar {
+    padding: 10px 20px;
+    background: #777;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-ocultar:hover {
+    background: #555;
+}
+
+.controle-som {
+    margin-top: 15px;
+    text-align: center;
+}
+
+.controle-som button {
+    padding: 8px 16px;
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 2px;
+}
+
+.controle-som .nota {
+    font-size: 11px;
+    color: #555;
+    margin-top: 5px;
+}
+</style>
+</head>
+<body>
+
+<div class="urna-container">
+    <div class="urna-principal">
+        <div class="tela-urna" id="telaUrna">
+            <div class="tela-topo">
+                <div class="tela-esquerda">
+                    <div class="texto-instrucao" id="txtInstrucao">Sua votação para</div>
+                    <div class="linha-cargo" id="txtCargo">Presidente</div>
+                    
+                    <div class="caixa-numeros" id="caixaDigitos">
+                        <div class="digito" id="d1"></div>
+                        <div class="digito" id="d2"></div>
+                    </div>
+                    
+                    <div class="info-candidato" id="infoCand"></div>
+                </div>
+                <div class="tela-direita">
+                    <div class="area-foto" id="fotoCand">Foto do<br>candidato</div>
+                </div>
+            </div>
+
+            <div class="linha-separadora"></div>
+            <div class="rodape-tela">
+                <span id="rodape">Pressione as teclas com o número do seu candidato e confirme</span>
+            </div>
+        </div>
+
+        <div class="teclado">
+            <div class="teclado-numerico">
+                <button class="tecla-num" onclick="digitar(1)">1</button>
+                <button class="tecla-num" onclick="digitar(2)">2</button>
+                <button class="tecla-num" onclick="digitar(3)">3</button>
+                <button class="tecla-num" onclick="digitar(4)">4</button>
+                <button class="tecla-num" onclick="digitar(5)">5</button>
+                <button class="tecla-num" onclick="digitar(6)">6</button>
+                <button class="tecla-num" onclick="digitar(7)">7</button>
+                <button class="tecla-num" onclick="digitar(8)">8</button>
+                <button class="tecla-num" onclick="digitar(9)">9</button>
+                <div></div>
+                <button class="tecla-num" onclick="digitar(0)">0</button>
+                <div></div>
+            </div>
+            <div class="teclado-acoes">
+                <button class="tecla-acao btn-branco" onclick="votarBranco()">BRANCO</button>
+                <button class="tecla-acao btn-corrige" onclick="corrigir()">CORRIGE</button>
+                <button class="tecla-acao btn-confirma" onclick="confirmar()">CONFIRMA</button>
+            </div>
+        </div>
+
+        <div class="controle-som">
+            <button onclick="alternarSom()">🔊 Som: <span id="statusSom">LIGADO</span></button>
+            <button onclick="usarSomArquivo()">📂 Usar arquivo de som</button>
+            <div class="nota">
+                💡 Para som idêntico ao oficial: coloque um arquivo <b>pilili.mp3</b> na mesma pasta e clique em "Usar arquivo de som"
+            </div>
+        </div>
+    </div>
+
+    <div class="painel-resultado" id="painelResultado">
+        <h2>📊 RESULTADO PARCIAL DA VOTAÇÃO</h2>
+        <p id="resCand1"></p>
+        <p id="resCand2"></p>
+        <p id="resBranco"></p>
+        <p id="resNulo"></p>
+        <div class="botoes-controle">
+            <button class="btn-reiniciar-resultado" onclick="reiniciarContagem()">🔄 Zerar Contagem</button>
+            <button class="btn-ocultar" onclick="mostrarResultado()">👁️ Ocultar Resultado</button>
+        </div>
+    </div>
+</div>
+
+<!-- Elementos de áudio (opcional) -->
+<audio id="audioCurto" preload="auto">
+    <source src="som-curto.mp3" type="audio/mpeg">
+
+<audio id="audioLongo" preload="auto">
+    <source src="pilili.mp3" type="audio/mpeg">
+
+
+<script>
+// ===== CONFIGURAÇÃO DE SOM =====
+let somLigado = true;
+let usarArquivoExterno = false;
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function initAudio() {
+    if (!audioCtx) audioCtx = new AudioContext();
+}
+
+// Reproduzir som via arquivo externo
+function tocarSomArquivo(tipo) {
+    if (!somLigado) return;
+    try {
+        const audio = document.getElementById(tipo === 'curto' ? 'audioCurto' : 'audioLongo');
+        audio.currentTime = 0;
+        audio.play().catch(() => {
+            // Fallback para som gerado se arquivo não estiver disponível
+            tocarSomGerado(tipo);
+        });
+    } catch (e) {
+        tocarSomGerado(tipo);
+    }
+}
+
+// Som gerado via Web Audio API (fallback)
+function tocarSomGerado(tipo) {
+    if (!somLigado || !audioCtx) return;
+    
+    if (tipo === 'curto') {
+        // Som curto = bip único por cada cargo
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.value = 880;
+        osc.type = 'square';
+        gain.gain.value = 0.08;
+        osc.start();
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + 0.12);
+        osc.stop(audioCtx.currentTime + 0.12);
+    } else {
+        // Som longo = "pilili" completo no final
+        const bips = [
+            { freq: 784,  dur: 0.10, pause: 0.08 },
+            { freq: 880,  dur: 0.10, pause: 0.08 },
+            { freq: 988,  dur: 0.10, pause: 0.08 },
+            { freq: 1047, dur: 0.30, pause: 0.00 }
+        ];
+        let tempo = audioCtx.currentTime;
+        bips.forEach(bip => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = bip.freq;
+            osc.type = 'square';
+            gain.gain.setValueAtTime(0.09, tempo);
+            gain.gain.setValueAtTime(0.001, tempo + bip.dur);
+            osc.start(tempo);
+            osc.stop(tempo + bip.dur);
+            tempo += bip.dur + bip.pause;
+        });
+    }
+}
+
+// Interface de som
+function somTecla() {
+    if (!somLigado || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.frequency.value = 660;
+    osc.type = 'square';
+    gain.gain.value = 0.05;
+    osc.start();
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime + 0.04);
+    osc.stop(audioCtx.currentTime + 0.04);
+}
+
+function somConfirmacaoCurta() {
+    if (usarArquivoExterno) {
+        tocarSomArquivo('curto');
+    } else {
+        tocarSomGerado('curto');
+    }
+}
+
+function somFimVotacaoLongo() {
+    if (usarArquivoExterno) {
+        tocarSomArquivo('longo');
+    } else {
+        tocarSomGerado('longo');
+    }
+}
+
+function somErro() {
+    if (!somLigado || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.frequency.value = 220;
+    osc.type = 'square';
+    gain.gain.value = 0.08;
+    osc.start();
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime + 0.15);
+    osc.stop(audioCtx.currentTime + 0.15);
+}
+
+function alternarSom() {
+    somLigado = !somLigado;
+    document.getElementById('statusSom').textContent = somLigado ? 'LIGADO' : 'DESLIGADO';
+    if (somLigado) initAudio();
+}
+
+function usarSomArquivo() {
+    usarArquivoExterno = !usarArquivoExterno;
+    alert(usarArquivoExterno 
+        ? '✅ Modo arquivo ativado! Coloque "pilili.mp3" e "som-curto.mp3" na mesma pasta do arquivo HTML.' 
+        : '🔊 Voltando para som gerado automaticamente.');
+}
+
+// ===== DADOS DOS CANDIDATOS =====
+const candidatos = {
+    "13": { nome: "Lula", partido: "PT" },
+    "22": { nome: "Flavio Bolsonaro", partido: "PL" }
+};
+
+let votos = { cand13: 0, cand22: 0, branco: 0, nulo: 0 };
+let digitos = [];
+let votoBrancoFlag = false;
+let contagemVotos = 0;
+
+window.onload = function() {
+    resetarTelaParaProximoEleitor();
+    document.addEventListener('click', initAudio, { once: true });
+};
+
+function digitar(n) {
+    somTecla();
+    votoBrancoFlag = false;
+    if (digitos.length < 2) {
+        digitos.push(n.toString());
+        atualizarTelaDigitos();
+    }
+}
+
+function atualizarTelaDigitos() {
+    document.getElementById('d1').textContent = digitos[0] || '';
+    document.getElementById('d2').textContent = digitos[1] || '';
+
+    const numero = digitos.join('');
+    const infoEl = document.getElementById('infoCand');
+    const fotoEl = document.getElementById('fotoCand');
+    const rodapeEl = document.getElementById('rodape');
+
+    if (digitos.length === 2) {
+        if (candidatos[numero]) {
+            const c = candidatos[numero];
+            infoEl.innerHTML = `<strong>${c.nome}</strong><br>${c.partido}`;
+            fotoEl.textContent = 'Foto\nCandidato';
+            rodapeEl.textContent = 'CONFIRMA para votar neste candidato';
+        } else {
+            infoEl.innerHTML = `<em>Candidato inexistente — Voto será nulo</em>`;
+            fotoEl.textContent = '';
+            rodapeEl.textContent = 'CONFIRMA para registrar voto nulo';
+        }
+    } else {
+        infoEl.innerHTML = '';
+        fotoEl.textContent = 'Foto do\ncandidato';
+        rodapeEl.textContent = 'Pressione as teclas com o número do seu candidato e confirme';
+    }
+}
+
+function votarBranco() {
+    somTecla();
+    digitos = [];
+    votoBrancoFlag = true;
+    document.getElementById('d1').textContent = '';
+    document.getElementById('d2').textContent = '';
+    document.getElementById('infoCand').innerHTML = '<strong>Voto em Branco</strong>';
+    document.getElementById('fotoCand').textContent = '';
+    document.getElementById('rodape').textContent = 'Pressione CONFIRMA para votar em branco';
+}
+
+function corrigir() {
+    somTecla();
+    digitos = [];
+    votoBrancoFlag = false;
+    atualizarTelaDigitos();
+}
+
+function confirmar() {
+    if (digitos.length === 0 && !votoBrancoFlag) {
+        somErro();
+        alert('Digite um número ou pressione BRANCO antes de confirmar!');
+        return;
+    }
+
+    if (votoBrancoFlag) {
+        votos.branco++;
+    } else {
+        const num = digitos.join('');
+        if (num === '13') votos.cand13++;
+        else if (num === '22') votos.cand22++;
+        else votos.nulo++;
+    }
+
+    contagemVotos++;
+
+    // Toca som curto para cada confirmação
+    somConfirmacaoCurta();
+
+    // Toca som longo especial a cada 5 votos (simulando fim da votação completa)
+    const ehUltimoCargo = true; // Em simulação de um cargo, sempre toca o som longo
+    if (ehUltimoCargo) {
+        setTimeout(() => {
+            somFimVotacaoLongo();
+        }, 150);
+    }
+
+    const tela = document.getElementById('telaUrna');
+    tela.innerHTML = `
+        <div class="mensagem-fim">
+            FIM<br>DE VOTAÇÃO
+            <small>Aguarde o próximo eleitor...</small>
+        </div>
+    `;
+
+    atualizarResultado();
+    setTimeout(resetarTelaParaProximoEleitor, 2500);
+}
+
+function resetarTelaParaProximoEleitor() {
+    digitos = [];
+    votoBrancoFlag = false;
+
+    const tela = document.getElementById('telaUrna');
+    tela.innerHTML = `
+        <div class="tela-topo">
+            <div class="tela-esquerda">
+                <div class="texto-instrucao" id="txtInstrucao">Sua votação para</div>
+                <div class="linha-cargo" id="txtCargo">Presidente</div>
+                
+                <div class="caixa-numeros" id="caixaDigitos">
+                    <div class="digito" id="d1"></div>
+                    <div class="digito" id="d2"></div>
+                </div>
+                
+                <div class="info-candidato" id="infoCand"></div>
+            </div>
+            <div class="tela-direita">
+                <div class="area-foto" id="fotoCand">Foto do<br>candidato</div>
+            </div>
+        </div>
+        <div class="linha-separadora"></div>
+        <div class="rodape-tela">
+            <span id="rodape">Pressione as teclas com o número do seu candidato e confirme</span>
+        </div>
+    `;
+}
+
+function atualizarResultado() {
+    document.getElementById('resCand1').textContent = `🗳️ Ana Carolina Souza (13): ${votos.cand13} voto(s)`;
+    document.getElementById('resCand2').textContent = `🗳️ Carlos Alberto Mendes (22): ${votos.cand22} voto(s)`;
+    document.getElementById('resBranco').textContent = '⬜ Votos em Branco: ' + votos.branco;
+    document.getElementById('resNulo').textContent = '❌ Votos Nulos: ' + votos.nulo;
+}
+
+function mostrarResultado() {
+    document.getElementById('painelResultado').style.display = 'block';
+    atualizarResultado();
+}
+
+function ocultarResultado() {
+    document.getElementById('painelResultado').style.display = 'none';
+}
+
+function reiniciarContagem() {
+    if (confirm('Tem certeza que deseja zerar a contagem de votos?')) {
+        votos = { cand13: 0, cand22: 0, branco: 0, nulo: 0 };
+        contagemVotos = 0;
+        atualizarResultado();
+        ocultarResultado();
+    }
+}
+
+window.mostrarResultado = mostrarResultado;
+window.ocultarResultado = ocultarResultado;
+</script>
+</body>
+</html>
